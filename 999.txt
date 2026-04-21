@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>熊二算术挑战｜随机答案顺序 + 手动撒花</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #fde8cd 0%, #ffd9b5 100%);
+            font-family: 'Comic Neue', 'Comic Sans MS', 'Segoe UI Emoji', cursive;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 750px;
+            width: 100%;
+            background: #fffef7;
+            border-radius: 85px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+            padding: 25px 25px 45px;
+            border: 3px solid #ffbf7a;
+        }
+
+        .bear-area {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .jump-animation {
+            animation: bearJump 0.3s ease-out forwards;
+        }
+        @keyframes bearJump {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-25px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .bear-canvas-wrapper {
+            background: #fbe6b0;
+            border-radius: 100%;
+            padding: 10px;
+            box-shadow: 0 12px 18px rgba(0,0,0,0.1);
+        }
+        canvas {
+            display: block;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: #f6d89c;
+        }
+
+        .score-badge {
+            background: #f9a825;
+            border-radius: 60px;
+            padding: 8px 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 1.6rem;
+            color: #fff5e0;
+            text-shadow: 2px 2px 0 #b45f1b;
+            margin-top: 8px;
+            box-shadow: 0 6px 0 #b45f1b;
+        }
+
+        .equation-box {
+            background: #fff0db;
+            border-radius: 70px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+            border: 3px solid #ffb882;
+        }
+        .equation {
+            font-size: 4rem;
+            font-weight: 800;
+            color: #c25d2e;
+            background: #fff5e8;
+            display: inline-block;
+            padding: 0.2em 1em;
+            border-radius: 70px;
+            box-shadow: 0 5px 0 #e2a76a;
+            font-family: monospace;
+        }
+        .progress-text {
+            font-size: 1.2rem;
+            margin-top: 12px;
+            background: #fce6c4;
+            display: inline-block;
+            padding: 5px 20px;
+            border-radius: 40px;
+            color: #bd7a3a;
+        }
+
+        .answer-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+            margin: 25px 0 15px;
+        }
+        .answer-btn {
+            background: #ffb347;
+            border: none;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 0 #b45f1b;
+            cursor: pointer;
+            box-shadow: 0 9px 0 #a5561f;
+            transition: 0.05s linear;
+            font-family: inherit;
+        }
+        .answer-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 5px 0 #a5561f;
+        }
+        .answer-btn.disabled-btn, .answer-btn:disabled {
+            opacity: 0.6;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .next-area {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0 10px;
+        }
+        .next-btn {
+            background: #6ab04c;
+            border: none;
+            padding: 12px 35px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #2f6b2f;
+            transition: 0.05s linear;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .next-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #2f6b2f;
+        }
+        .next-btn:disabled {
+            opacity: 0.6;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            background: #fff1dc;
+            border-radius: 50px;
+            padding: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #a5431e;
+            border-left: 12px solid #ffb45e;
+            text-align: center;
+        }
+        .reset-btn {
+            background: #ff8c42;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b45f1b;
+            margin-left: 10px;
+        }
+        .tip {
+            background: #fcdca9;
+            border-radius: 40px;
+            padding: 10px;
+            font-size: 0.9rem;
+            margin-top: 18px;
+            text-align: center;
+        }
+        @media (max-width: 550px) {
+            .equation { font-size: 2.5rem; }
+            .answer-btn { width: 70px; height: 70px; font-size: 2rem; }
+            .next-btn { font-size: 1.2rem; padding: 10px 25px; }
+            canvas { width: 140px; height: 140px; }
+        }
+        .success-text { color: #2b7a2b; }
+        .error-text { color: #d9534f; }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="bear-area" id="bearJumpArea">
+        <div class="bear-canvas-wrapper">
+            <canvas id="bearCanvas" width="200" height="200"></canvas>
+        </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div class="score-badge">
+            <span>🍯</span>
+            <span id="correctCount">0</span>
+            <span>/ 4</span>
+        </div>
+        <button class="reset-btn" id="resetGameBtn">🔄 重新挑战</button>
+    </div>
+
+    <div class="equation-box">
+        <div class="equation" id="equationDisplay">10 - 1 = ?</div>
+        <div class="progress-text" id="progressText">第 1 / 4 关</div>
+    </div>
+
+    <div class="answer-buttons" id="answerContainer">
+        <!-- 按钮会动态生成并随机排序 -->
+    </div>
+
+    <div class="next-area">
+        <button class="next-btn" id="nextBtn">▶ 下一题</button>
+    </div>
+
+    <div class="feedback" id="feedbackMsg">
+        💡 先点击数字答案，再按“下一题”继续。
+    </div>
+    <div class="tip">
+        🐻 熊二算术挑战：数字按钮顺序每次都会随机打乱！点击结果，答对后熊二跳跃并显示完整算式，然后手动点“下一题”。全部正确后撒花！
+    </div>
+</div>
+
+<script>
+    (function(){
+        // 四个算式（固定顺序）
+        const QUESTIONS = [
+            { text: "10 - 1 = ?", result: 9, full: "10 - 1 = 9" },
+            { text: "10 - 2 = ?", result: 8, full: "10 - 2 = 8" },
+            { text: "10 - 3 = ?", result: 7, full: "10 - 3 = 7" },
+            { text: "10 - 4 = ?", result: 6, full: "10 - 4 = 6" }
+        ];
+
+        let currentIndex = 0;
+        let isGameCompleted = false;
+        let isWaitingForNext = false;
+        let audioCtx = null;
+
+        // DOM 元素
+        const equationDisplay = document.getElementById('equationDisplay');
+        const correctCountSpan = document.getElementById('correctCount');
+        const progressTextSpan = document.getElementById('progressText');
+        const feedbackDiv = document.getElementById('feedbackMsg');
+        const bearJumpArea = document.getElementById('bearJumpArea');
+        const resetBtn = document.getElementById('resetGameBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const answerContainer = document.getElementById('answerContainer');
+        const canvas = document.getElementById('bearCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 可选的答案值（固定）
+        const ANSWER_VALUES = [6, 7, 8, 9];
+
+        // 熊二绘制
+        function drawBear() {
+            const size = 200;
+            canvas.width = size;
+            canvas.height = size;
+            ctx.clearRect(0, 0, size, size);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(100, 110, 70, 0, Math.PI * 2);
+            ctx.fillStyle = "#D2A679";
+            ctx.fill();
+            ctx.strokeStyle = "#B87C4A";
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(100, 125, 52, 0, Math.PI * 2);
+            ctx.fillStyle = "#F5DEB3";
+            ctx.fill();
+            ctx.fillStyle = "#B77C48";
+            ctx.beginPath();
+            ctx.ellipse(55, 55, 28, 32, -0.3, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(145, 55, 28, 32, 0.3, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#3E2A1F";
+            ctx.beginPath();
+            ctx.arc(77, 95, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(123, 95, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "white";
+            ctx.beginPath();
+            ctx.arc(73, 91, 3, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(119, 91, 3, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#9B5E2E";
+            ctx.beginPath();
+            ctx.ellipse(100, 115, 14, 11, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(100, 132, 18, 0.05, Math.PI - 0.05);
+            ctx.strokeStyle = "#A15E2C";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#E34234";
+            ctx.beginPath();
+            ctx.moveTo(85, 150);
+            ctx.quadraticCurveTo(100, 165, 115, 150);
+            ctx.fill();
+            ctx.font = "bold 18px 'Segoe UI Emoji'";
+            ctx.fillStyle = "#A55820";
+            ctx.fillText("🐻 熊二", 75, 188);
+            ctx.restore();
+        }
+        drawBear();
+
+        // 正确音效
+        function playCorrectSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.value = 880;
+                gain.gain.value = 0.25;
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.4);
+                osc.stop(audioCtx.currentTime + 0.35);
+            } catch(e) {}
+        }
+
+        // 熊二跳跃
+        function bearJump() {
+            if (!bearJumpArea) return;
+            bearJumpArea.classList.remove('jump-animation');
+            void bearJumpArea.offsetWidth;
+            bearJumpArea.classList.add('jump-animation');
+            setTimeout(() => bearJumpArea.classList.remove('jump-animation'), 280);
+        }
+
+        // 撒花特效
+        function celebrate() {
+            canvasConfetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, startVelocity: 20, colors: ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4e9b'] });
+            canvasConfetti({ particleCount: 100, spread: 100, origin: { y: 0.5, x: 0.2 }, startVelocity: 15 });
+            canvasConfetti({ particleCount: 100, spread: 100, origin: { y: 0.5, x: 0.8 }, startVelocity: 15 });
+            setTimeout(() => canvasConfetti({ particleCount: 200, spread: 120, origin: { y: 0.5 }, decay: 0.9 }), 200);
+            setTimeout(() => canvasConfetti({ particleCount: 300, spread: 80, origin: { y: 0.7 }, startVelocity: 25 }), 500);
+        }
+
+        // 随机打乱数组
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // 生成随机顺序的答案按钮
+        function renderAnswerButtons() {
+            const shuffled = shuffleArray([...ANSWER_VALUES]);
+            answerContainer.innerHTML = '';
+            shuffled.forEach(value => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = value;
+                btn.setAttribute('data-value', value);
+                btn.addEventListener('click', handleAnswerClick);
+                answerContainer.appendChild(btn);
+            });
+        }
+
+        // 启用/禁用答案按钮
+        function setAnswersEnabled(enabled) {
+            const btns = document.querySelectorAll('.answer-btn');
+            btns.forEach(btn => {
+                if (enabled) btn.removeAttribute('disabled');
+                else btn.setAttribute('disabled', 'disabled');
+            });
+        }
+
+        // 更新界面显示（算式、进度、得分）
+        function updateUI() {
+            if (isGameCompleted) {
+                equationDisplay.innerText = "🎉 通关啦 🎉";
+                progressTextSpan.innerText = "完成！ 太厉害了！";
+                correctCountSpan.innerText = "4";
+                return;
+            }
+            const q = QUESTIONS[currentIndex];
+            if (isWaitingForNext) {
+                equationDisplay.innerText = q.full;
+            } else {
+                equationDisplay.innerText = q.text;
+            }
+            progressTextSpan.innerText = `第 ${currentIndex+1} / 4 关`;
+            correctCountSpan.innerText = currentIndex;
+        }
+
+        // 处理正确答案（统一逻辑：显示完整算式，锁定，启用下一题）
+        function onCorrect() {
+            if (isWaitingForNext || isGameCompleted) return;
+            
+            playCorrectSound();
+            bearJump();
+            
+            const currentQ = QUESTIONS[currentIndex];
+            equationDisplay.innerText = currentQ.full;
+            
+            feedbackDiv.innerHTML = "🎉 完全正确！ 点击「下一题」继续 🎉";
+            feedbackDiv.classList.add("success-text");
+            setTimeout(() => feedbackDiv.classList.remove("success-text"), 1500);
+            
+            isWaitingForNext = true;
+            setAnswersEnabled(false);
+            nextBtn.disabled = false;
+            
+            // 注意：不在这里判断最后一题，让下一题按钮统一处理
+        }
+        
+        // 错误答案处理
+        function onWrong(selectedVal, correctVal) {
+            if (isWaitingForNext || isGameCompleted) return;
+            feedbackDiv.innerHTML = `❌ ${selectedVal} 不对哦，正确答案是 ${correctVal}，再试试！`;
+            feedbackDiv.classList.add("error-text");
+            setTimeout(() => feedbackDiv.classList.remove("error-text"), 1200);
+        }
+
+        // 答案点击事件
+        function handleAnswerClick(event) {
+            if (isWaitingForNext || isGameCompleted) return;
+            const btn = event.currentTarget;
+            const selectedValue = parseInt(btn.getAttribute('data-value'), 10);
+            const currentQuestion = QUESTIONS[currentIndex];
+            if (!currentQuestion) return;
+            if (selectedValue === currentQuestion.result) {
+                onCorrect();
+            } else {
+                onWrong(selectedValue, currentQuestion.result);
+            }
+        }
+
+        // 下一题逻辑
+        function goToNextQuestion() {
+            if (!isWaitingForNext && !isGameCompleted) {
+                feedbackDiv.innerHTML = "💡 请先点击正确的答案，再按下一题。";
+                return;
+            }
+            if (isGameCompleted) return;
+            
+            // 检查是否是最后一题且已答对（即 currentIndex === 3 且 isWaitingForNext === true）
+            if (currentIndex === 3) {
+                // 完成游戏，撒花，不再进入下一题
+                isGameCompleted = true;
+                updateUI();
+                feedbackDiv.innerHTML = "🏆 恭喜！全部答对！ 撒花庆祝！ 🏆";
+                setAnswersEnabled(false);
+                nextBtn.disabled = true;
+                celebrate();
+                return;
+            }
+            
+            // 不是最后一题：正常进入下一题
+            currentIndex++;
+            isWaitingForNext = false;
+            nextBtn.disabled = true;
+            
+            // 重新生成随机顺序的答案按钮
+            renderAnswerButtons();
+            setAnswersEnabled(true);
+            
+            updateUI();
+            feedbackDiv.innerHTML = "📖 请选择答案，然后按下一题。";
+        }
+
+        // 重置游戏
+        function resetGame() {
+            isGameCompleted = false;
+            isWaitingForNext = false;
+            currentIndex = 0;
+            
+            renderAnswerButtons();
+            setAnswersEnabled(true);
+            
+            nextBtn.disabled = true;
+            updateUI();
+            feedbackDiv.innerHTML = "💡 先点击数字答案，再按“下一题”继续。";
+            
+            if (audioCtx) {
+                audioCtx.close().catch(e=>{});
+                audioCtx = null;
+            }
+            drawBear();
+        }
+
+        // 绑定事件
+        nextBtn.addEventListener('click', goToNextQuestion);
+        resetBtn.addEventListener('click', resetGame);
+        
+        // 初始化
+        resetGame();
+    })();
+</script>
+</body>
+</html>
